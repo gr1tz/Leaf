@@ -38,6 +38,7 @@ final class Library {
     @ObservationIgnored private var allItems: [FileItem] = []
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var arrangeTask: Task<Void, Never>?
+    @ObservationIgnored private var followTask: Task<Void, Never>?
     @ObservationIgnored private var watcher: DispatchSourceFileSystemObject?
     private static let bookmarkKey = "folderBookmark"
 
@@ -112,6 +113,7 @@ final class Library {
         location = destination
         if isMedia != wasMedia { (sort, otherSort) = (otherSort, sort) }
         arrangeTask?.cancel()
+        cancelFollow()
         allItems = []
         items = []
         totalCount = 0
@@ -217,6 +219,27 @@ final class Library {
 
     func select(_ id: FileItem.ID) {
         if let index = items.firstIndex(where: { $0.id == id }) { engine.select(index) }
+    }
+
+    /// Call after a key moves the selection: if one of these songs is playing, the music moves too.
+    func playbackFollowsSelection() {
+        let wasPending = followTask != nil
+        cancelFollow()
+        guard player.isPlaying || wasPending, let item = focusedItem, item.isPlayable,
+              let current = player.current, current.id != item.id,
+              items.contains(where: { $0.id == current.id }) else { return }
+        followTask = Task {
+            // Holding an arrow key plays only the song it stops on.
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            followTask = nil
+            if player.isPlaying { player.play(item, in: items) }
+        }
+    }
+
+    private func cancelFollow() {
+        followTask?.cancel()
+        followTask = nil
     }
 
     func openFocused() {

@@ -183,10 +183,14 @@ final class StageNSView: NSView {
         guard !library.items.isEmpty else { return false }
 
         switch event.keyCode {
-        case Key.left: engine.move(by: -1)
-        case Key.right: engine.move(by: 1)
-        case Key.home: engine.select(0)
-        case Key.end: engine.select(library.items.count - 1)
+        case Key.left, Key.right, Key.home, Key.end:
+            switch event.keyCode {
+            case Key.left: engine.move(by: -1)
+            case Key.right: engine.move(by: 1)
+            case Key.home: engine.select(0)
+            default: engine.select(library.items.count - 1)
+            }
+            library.playbackFollowsSelection()
         case Key.space:
             // As in iTunes, Space plays and pauses in the media library.
             if !event.isARepeat { if library.isMedia { library.player.togglePlay() } else { library.quickLook.toggle() } }

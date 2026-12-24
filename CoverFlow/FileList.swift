@@ -206,6 +206,8 @@ private struct FileTable: NSViewRepresentable {
             guard !isSyncing, let table else { return }
             if table.selectedRow >= 0 {
                 library.engine.select(table.selectedRow)
+                // Clicking a row only selects it; the arrow keys also change the song.
+                if NSApp.currentEvent?.type == .keyDown { library.playbackFollowsSelection() }
             } else if items.indices.contains(library.engine.focused) {
                 // Clicking below the last row clears the selection; the carousel always has one.
                 table.selectRowIndexes([library.engine.focused], byExtendingSelection: false)

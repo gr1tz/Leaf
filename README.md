@@ -44,6 +44,10 @@ Open `CoverFlow.xcodeproj` in Xcode, or build the DMG with:
 
 The DMG is written to `dist/`.
 
+## License
+
+[MIT](LICENSE)
+
 ---
 
 Not affiliated with or endorsed by Apple. Cover Flow, Finder, iTunes and macOS are associated with Apple Inc.

@@ -75,7 +75,7 @@ final class Library {
         switch location {
         case .folder(let url): url.path
         case .search(let search): search.rawValue
-        case nil: "Cover Flow"
+        case nil: "Leaf"
         }
     }
 

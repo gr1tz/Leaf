@@ -1,12 +1,12 @@
 import SwiftUI
 
 @main
-struct CoverFlowApp: App {
+struct LeafApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var library = Library()
 
     var body: some Scene {
-        Window("Cover Flow", id: "main") {
+        Window("Leaf", id: "main") {
             ContentView(library: library)
                 // Folders dropped on the Dock icon or opened from Finder.
                 .onOpenURL { library.open($0) }

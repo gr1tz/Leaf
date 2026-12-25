@@ -211,7 +211,7 @@ private struct AquaScroller: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            arrow("arrowtriangle.left.fill", "Previous") { engine.move(by: -1) }
+            arrow("arrowtriangle.left.fill", "Previous") { engine.scroll(by: -1) }
             GeometryReader { proxy in
                 let width = proxy.size.width
                 let thumb = max(44, width / CGFloat(max(count, 1)))
@@ -231,7 +231,7 @@ private struct AquaScroller: View {
                         engine.scrub(to: (drag.location.x - thumb / 2) / travel)
                     })
             }
-            arrow("arrowtriangle.right.fill", "Next") { engine.move(by: 1) }
+            arrow("arrowtriangle.right.fill", "Next") { engine.scroll(by: 1) }
         }
         .frame(height: 15)
         .background(Capsule().fill(Color(white: 0.35).opacity(0.55)))

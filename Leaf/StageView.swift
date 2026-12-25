@@ -32,6 +32,8 @@ final class StageNSView: NSView {
     private var gestureActive = false
     private var gestureAxis: Axis?
     private var ignoresMomentum = false
+    private var videoSwipe: CGFloat = 0
+    private var hasSwipedVideo = false
 
     init(library: Library) {
         self.library = library
@@ -109,7 +111,8 @@ final class StageNSView: NSView {
     // MARK: Scrolling
 
     private func handleScroll(_ event: NSEvent) -> Bool {
-        guard event.window === window, !library.player.isShowingVideo else { return false }
+        guard event.window === window else { return false }
+        if library.player.isShowingVideo { return handleVideoSwipe(event) }
         let isInside = bounds.contains(convert(event.locationInWindow, from: nil))
         let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
 
@@ -119,7 +122,7 @@ final class StageNSView: NSView {
             let delta = abs(dx) > abs(dy) ? dx : dy
             if delta != 0 {
                 let steps = min(max(Int(abs(delta).rounded()), 1), 4)
-                engine.move(by: delta < 0 ? steps : -steps)
+                engine.scroll(by: delta < 0 ? steps : -steps)
             }
             return true
         }
@@ -163,6 +166,26 @@ final class StageNSView: NSView {
             let axis = gestureAxis ?? (abs(dy) > abs(dx) ? .vertical : .horizontal)
             gestureAxis = axis
             engine.track(items(axis == .vertical ? dy : dx))
+        }
+        return true
+    }
+
+    /// The covers are hidden behind a video, so each sideways swipe moves by exactly one.
+    private func handleVideoSwipe(_ event: NSEvent) -> Bool {
+        if !event.phase.isDisjoint(with: [.mayBegin, .began]) {
+            gestureActive = bounds.contains(convert(event.locationInWindow, from: nil))
+            gestureAxis = nil
+            videoSwipe = 0
+            hasSwipedVideo = false
+        }
+        guard gestureActive, !(event.phase.isEmpty && event.momentumPhase.isEmpty) else { return false }
+        let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
+        if gestureAxis == nil, dx != 0 || dy != 0 { gestureAxis = abs(dy) > abs(dx) ? .vertical : .horizontal }
+        guard gestureAxis == .horizontal else { return false }
+        if event.momentumPhase.isEmpty { videoSwipe += dx }
+        if !hasSwipedVideo, abs(videoSwipe) > 40 {
+            hasSwipedVideo = true
+            engine.scroll(by: videoSwipe < 0 ? 1 : -1)
         }
         return true
     }

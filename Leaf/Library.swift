@@ -63,6 +63,7 @@ final class Library {
             self?.quickLook.refresh()
         }
         player.onError = { [weak self] in self?.errorMessage = $0 }
+        engine.onScroll = { [weak self] in self?.playbackFollowsSelection() }
         // The covers follow the music.
         player.onTrackChange = { [weak self] in self?.select($0.id) }
         player.defaultSource = { [weak self] in
@@ -241,7 +242,7 @@ final class Library {
         if let index = items.firstIndex(where: { $0.id == id }) { engine.select(index) }
     }
 
-    /// Call after a key moves the selection: if one of these songs is playing, the music moves too.
+    /// Call after a key or a swipe moves the selection: if one of these files is playing, playback moves too.
     func playbackFollowsSelection() {
         let wasPending = followTask != nil
         cancelFollow()
@@ -249,11 +250,12 @@ final class Library {
               let current = player.current, current.id != item.id,
               items.contains(where: { $0.id == current.id }) else { return }
         followTask = Task {
-            // Holding an arrow key plays only the song it stops on.
+            // Holding an arrow key or swiping repeatedly plays only the file it stops on.
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled else { return }
             followTask = nil
-            if player.isPlaying { player.play(item, in: items) }
+            // Mid-swipe, letting go calls this again.
+            if player.isPlaying, !engine.isTracking { player.play(item, in: items) }
         }
     }
 

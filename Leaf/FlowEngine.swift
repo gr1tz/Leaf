@@ -21,6 +21,9 @@ final class FlowEngine {
     @ObservationIgnored private(set) var settledFocus = 0
     @ObservationIgnored var onSettle: ((Int) -> Void)?
 
+    /// Called when a swipe, wheel or the scroll bar has moved the selection.
+    @ObservationIgnored var onScroll: (() -> Void)?
+
     /// Set by the stage view: starts the display link.
     @ObservationIgnored var wake: (() -> Void)?
 
@@ -28,7 +31,7 @@ final class FlowEngine {
     @ObservationIgnored private var velocity = 0.0
     @ObservationIgnored private var target = 0.0
     /// While tracking, `target` is a free-moving value; otherwise it is always a whole index.
-    @ObservationIgnored private var isTracking = false
+    @ObservationIgnored private(set) var isTracking = false
     @ObservationIgnored private var releaseTime: CFTimeInterval?
     @ObservationIgnored private var lastSettle: CFTimeInterval = 0
 
@@ -66,6 +69,11 @@ final class FlowEngine {
 
     func move(by steps: Int) { select(focused + steps) }
 
+    func scroll(by steps: Int) {
+        move(by: steps)
+        onScroll?()
+    }
+
     func beginTracking() {
         guard count > 0 else { return }
         isTracking = true
@@ -97,6 +105,7 @@ final class FlowEngine {
             releaseTime = CACurrentMediaTime() + delay
         } else {
             select(Int(target.rounded()))
+            onScroll?()
         }
         start()
     }
@@ -105,6 +114,7 @@ final class FlowEngine {
     func scrub(to fraction: Double) {
         guard count > 0 else { return }
         select(Int((min(max(fraction, 0), 1) * Double(lastIndex)).rounded()))
+        onScroll?()
     }
 
     // MARK: Simulation

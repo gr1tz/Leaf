@@ -15,16 +15,29 @@ enum SmartSearch: String, CaseIterable, Identifiable, Sendable {
 
     var icon: Image {
         switch self {
-        case .today, .yesterday, .pastWeek: Image(systemName: "clock")
+        case .today, .yesterday, .pastWeek: Self.clock
         case .music: Image(systemName: "music.note")
         case .films: Image(systemName: "film")
-        default: Image(systemName: "gearshape.fill")
+        default: Self.ring
         }
+    }
+
+    private static let clock = glyph { context in
+        context.stroke(Path(ellipseIn: CGRect(x: 1.8, y: 1.8, width: 9.4, height: 9.4)), with: .color(.black), lineWidth: 1.1)
+        let hands = Path { $0.addLines([CGPoint(x: 6.4, y: 3.4), CGPoint(x: 6.4, y: 6.65), CGPoint(x: 9.1, y: 6.65)]) }
+        context.stroke(hands, with: .color(.black), lineWidth: 1)
+    }
+    private static let ring = glyph { context in
+        context.stroke(Path(ellipseIn: CGRect(x: 2.6, y: 2.6, width: 7.8, height: 7.8)), with: .color(.black), lineWidth: 2.7)
+    }
+    /// A 13-point sidebar symbol, tinted by the row.
+    private static func glyph(_ draw: @escaping (inout GraphicsContext) -> Void) -> Image {
+        Image(size: CGSize(width: 13, height: 13), renderer: draw).renderingMode(.template)
     }
 
     var tint: Color {
         switch self {
-        case .today, .yesterday, .pastWeek: Color(white: 0.4)
+        case .today, .yesterday, .pastWeek: Color(red: 0.42, green: 0.455, blue: 0.5)
         case .music, .films: Color(red: 0.16, green: 0.42, blue: 0.75)
         default: Color(red: 0.5, green: 0.4, blue: 0.72)
         }

@@ -113,6 +113,25 @@ struct VolumeSlider: View {
     }
 }
 
+/// The leaf from the app icon, split along its middle, with a stem.
+private struct LeafShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let blade = rect.height * 0.88, gap = rect.width * 0.03
+        return Path { path in
+            for side in [-1.0, 1.0] {
+                let edge = (0...30).map { step in
+                    let t = Double(step) / 30
+                    let width = pow(max(sin(.pi * pow(t, 1.22)), 0), 0.95) * (rect.width / 2 - gap)
+                    return CGPoint(x: rect.midX + side * (gap + width), y: rect.minY + t * blade)
+                }
+                path.addLines(edge)
+                path.closeSubpath()
+            }
+            path.addRect(CGRect(x: rect.midX - gap * 1.6, y: rect.minY + blade, width: gap * 3.2, height: rect.height - blade))
+        }
+    }
+}
+
 /// The silver display with the current track and its progress.
 struct TrackDisplay: View {
     let player: Player
@@ -125,7 +144,7 @@ struct TrackDisplay: View {
                     .font(Retro.font(10))
                 ProgressRow(player: player)
             } else {
-                Image(systemName: "apple.logo").font(.system(size: 25)).foregroundStyle(Color(white: 0.33))
+                LeafShape().fill(Color(white: 0.33)).frame(width: 21, height: 30)
                     .shadow(color: .white.opacity(0.7), radius: 0, y: 1)
                     .accessibilityHidden(true)
             }

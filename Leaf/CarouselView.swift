@@ -156,7 +156,7 @@ private struct CoverPose: ViewModifier {
     }
 }
 
-private struct FileActions: View {
+struct FileActions: View {
     let item: FileItem
     let index: Int
     let library: Library

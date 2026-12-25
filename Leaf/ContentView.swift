@@ -11,13 +11,14 @@ struct ContentView: View {
             HStack(spacing: 0) {
                 SidebarView(library: library).frame(width: 190)
                 Color(white: 0.5).frame(width: 1)
-                BrowserSplit(library: library)
+                browser
             }
             statusBar
         }
         .background(WindowSetup())
+        .background(KeyInput(library: library))
         .ignoresSafeArea()
-        .frame(minWidth: 820, minHeight: 520)
+        .frame(minWidth: 950, minHeight: 520)
         .preferredColorScheme(.light)
         .overlay {
             if isDropTarget {
@@ -37,6 +38,25 @@ struct ContentView: View {
         .alert("Leaf", isPresented: Binding(
             get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } }
         )) {} message: { Text(library.errorMessage ?? "") }
+    }
+
+    @ViewBuilder private var browser: some View {
+        if library.shownMode == .coverFlow {
+            BrowserSplit(library: library)
+        } else {
+            Group {
+                switch library.shownMode {
+                case .icons: IconGrid(library: library)
+                case .columns: ColumnBrowser(library: library)
+                default: FileList(library: library)
+                }
+            }
+            .overlay {
+                // The columns stay useful when the folder is empty.
+                if library.shownMode != .columns { EmptyNote(library: library).foregroundStyle(Color(white: 0.45)) }
+            }
+            .overlay { if library.player.isShowingVideo { VideoStage(player: library.player) } }
+        }
     }
 
     private var statusBar: some View {
@@ -96,7 +116,7 @@ private struct BrowserSplit: View {
             let stage = min(max(height * fraction, 200), max(200, height - 90))
             VStack(spacing: 0) {
                 CarouselView(library: library)
-                    .overlay { emptyState }
+                    .overlay { EmptyNote(library: library).foregroundStyle(.white.opacity(0.7)).environment(\.colorScheme, .dark) }
                     .overlay { if library.player.isShowingVideo { VideoStage(player: library.player) } }
                     .overlay(alignment: .bottom) { grip(height: height) }
                     .frame(height: stage)
@@ -118,19 +138,18 @@ private struct BrowserSplit: View {
             fraction = min(max($0.location.y / max(height, 1), 0.2), 0.9)
         })
     }
+}
 
-    @ViewBuilder private var emptyState: some View {
+private struct EmptyNote: View {
+    let library: Library
+
+    var body: some View {
         if library.items.isEmpty {
-            Group {
-                if library.isLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text(library.query.isEmpty ? "No items" : "No items match “\(library.query)”")
-                        .font(Retro.font(13))
-                        .foregroundStyle(.white.opacity(0.7))
-                }
+            if library.isLoading {
+                ProgressView().controlSize(.small)
+            } else {
+                Text(library.query.isEmpty ? "No items" : "No items match “\(library.query)”").font(Retro.font(13))
             }
-            .environment(\.colorScheme, .dark)
         }
     }
 }

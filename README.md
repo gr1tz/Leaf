@@ -3,6 +3,7 @@
 A retro file and media browser for macOS that flips through covers, written in Swift.
 
 - Flip through any folder as a 3D carousel, with a sortable file list below
+- Or view it as icons, a list or columns
 - Browse Music and Movies found by Spotlight, with built-in playback
 - Saved searches for recent files, images, movies and documents
 - Quick Look, search, and optional subfolder browsing
@@ -33,6 +34,7 @@ Only do this for a copy you downloaded from this repository.
 | ⌘[ / ⌘] | Back / Forward |
 | ⌘1 / ⌘2 | Music / Movies |
 | ⌘P | Play or pause |
+| ⌥⌘1 to ⌥⌘4 | View as icons, list, columns or Cover Flow |
 
 ## Build
 

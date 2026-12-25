@@ -1,6 +1,6 @@
-# CoverFlow
+# Leaf
 
-A retro Cover Flow-style file and media browser for macOS, written in Swift.
+A retro file and media browser for macOS that flips through covers, written in Swift.
 
 - Flip through any folder as a 3D carousel, with a sortable file list below
 - Browse Music and Movies found by Spotlight, with built-in playback
@@ -11,11 +11,11 @@ Requires macOS 15 or later. The build script produces an app for both Apple Sili
 
 ## Install
 
-Download the DMG from [Releases](https://github.com/gr1tz/CoverFlow/releases) when one is available, or build it yourself (see below).
+Download the DMG from [Releases](https://github.com/gr1tz/Leaf/releases) when one is available, or build it yourself (see below).
 
 The app is not notarized by Apple, so macOS blocks the first launch of a downloaded copy:
 
-1. Drag CoverFlow to Applications and try to open it. Dismiss the warning.
+1. Drag Leaf to Applications and try to open it. Dismiss the warning.
 2. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 3. Confirm with your password.
 
@@ -36,7 +36,7 @@ Only do this for a copy you downloaded from this repository.
 
 ## Build
 
-Open `CoverFlow.xcodeproj` in Xcode, or build the DMG with:
+Open `Leaf.xcodeproj` in Xcode, or build the DMG with:
 
 ```sh
 ./scripts/build-dmg.sh
@@ -50,4 +50,4 @@ The DMG is written to `dist/`.
 
 ---
 
-Not affiliated with or endorsed by Apple. Cover Flow, Finder, iTunes and macOS are associated with Apple Inc.
+Not affiliated with Apple. Finder, Mac and macOS are trademarks of Apple Inc.

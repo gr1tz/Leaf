@@ -34,7 +34,7 @@ struct ContentView: View {
             case .failure(let error): library.errorMessage = error.localizedDescription
             }
         }
-        .alert("Cover Flow", isPresented: Binding(
+        .alert("Leaf", isPresented: Binding(
             get: { library.errorMessage != nil }, set: { if !$0 { library.errorMessage = nil } }
         )) {} message: { Text(library.errorMessage ?? "") }
     }

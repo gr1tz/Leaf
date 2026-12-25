@@ -18,30 +18,53 @@ enum SmartSearch: String, CaseIterable, Identifiable, Sendable {
         case .today, .yesterday, .pastWeek: Self.clock
         case .music: Image(systemName: "music.note")
         case .films: Image(systemName: "film")
-        default: Self.ring
+        default: Self.smartFolder
         }
     }
 
-    private static let clock = glyph { context in
-        context.stroke(Path(ellipseIn: CGRect(x: 1.8, y: 1.8, width: 9.4, height: 9.4)), with: .color(.black), lineWidth: 1.1)
-        let hands = Path { $0.addLines([CGPoint(x: 6.4, y: 3.4), CGPoint(x: 6.4, y: 6.65), CGPoint(x: 9.1, y: 6.65)]) }
-        context.stroke(hands, with: .color(.black), lineWidth: 1)
-    }
-    private static let ring = glyph { context in
-        context.stroke(Path(ellipseIn: CGRect(x: 2.6, y: 2.6, width: 7.8, height: 7.8)), with: .color(.black), lineWidth: 2.7)
-    }
-    /// A 13-point sidebar symbol, tinted by the row.
-    private static func glyph(_ draw: @escaping (inout GraphicsContext) -> Void) -> Image {
-        Image(size: CGSize(width: 13, height: 13), renderer: draw).renderingMode(.template)
+    /// A white clock face in a ring that darkens toward the bottom.
+    private static let clock = drawing { context in
+        let face = Path(ellipseIn: CGRect(x: 1.4, y: 1.4, width: 13.2, height: 13.2))
+        context.fill(face, with: .color(.white))
+        context.stroke(face, with: vertical(Color(white: 0.68), Color(white: 0.4), from: 1, to: 15), lineWidth: 1.15)
+        let hands = Path { $0.addLines([CGPoint(x: 7.5, y: 3), CGPoint(x: 7.5, y: 8.4), CGPoint(x: 11.8, y: 8.4)]) }
+        context.stroke(hands, with: .color(Color(white: 0.45)), lineWidth: 1)
     }
 
-    var tint: Color {
-        switch self {
-        case .today, .yesterday, .pastWeek: Color(red: 0.42, green: 0.455, blue: 0.5)
-        case .music, .films: Color(red: 0.16, green: 0.42, blue: 0.75)
-        default: Color(red: 0.5, green: 0.4, blue: 0.72)
+    /// The lavender smart folder with a gear on its front.
+    private static let smartFolder = drawing { context in
+        let edge = Color(red: 0.49, green: 0.45, blue: 0.64)
+        let folder = Path {
+            $0.addLines([(0.5, 14.9), (0.5, 3.4), (1.4, 3.4), (1.4, 1.9), (2, 1.4), (5.9, 1.4), (6.5, 1.9), (6.9, 3.4), (15.5, 3.4), (15.5, 14.9)]
+                .map { CGPoint(x: $0.0, y: $0.1) })
+            $0.closeSubpath()
+        }
+        context.fill(folder, with: vertical(Color(red: 0.88, green: 0.85, blue: 0.97), Color(red: 0.66, green: 0.61, blue: 0.85), from: 3, to: 15))
+        context.stroke(folder, with: vertical(edge.opacity(0.85), edge, from: 1, to: 15), lineWidth: 1)
+        var gear = Path(ellipseIn: CGRect(x: 5.1, y: 6.2, width: 5.8, height: 5.8))
+        gear.addEllipse(in: CGRect(x: 7, y: 8.1, width: 2, height: 2))
+        let ink = GraphicsContext.Shading.color(Color(red: 0.53, green: 0.47, blue: 0.73))
+        context.fill(gear, with: ink, style: FillStyle(eoFill: true))
+        for tooth in 0..<8 {
+            let angle = Double(tooth) * .pi / 4
+            let line = Path {
+                $0.move(to: CGPoint(x: 8 + 2.6 * cos(angle), y: 9.1 + 2.6 * sin(angle)))
+                $0.addLine(to: CGPoint(x: 8 + 4 * cos(angle), y: 9.1 + 4 * sin(angle)))
+            }
+            context.stroke(line, with: ink, lineWidth: 1.4)
         }
     }
+
+    private static func vertical(_ top: Color, _ bottom: Color, from: CGFloat, to: CGFloat) -> GraphicsContext.Shading {
+        .linearGradient(Gradient(colors: [top, bottom]), startPoint: CGPoint(x: 0, y: from), endPoint: CGPoint(x: 0, y: to))
+    }
+    /// A full-color, 16-point sidebar icon.
+    private static func drawing(_ draw: @escaping (inout GraphicsContext) -> Void) -> Image {
+        Image(size: CGSize(width: 16, height: 16), renderer: draw).renderingMode(.original)
+    }
+
+    /// Colors the single-color symbols; the drawn icons bring their own.
+    var tint: Color? { isLibrary ? Color(red: 0.16, green: 0.42, blue: 0.75) : nil }
 
     private var predicate: String {
         let used = "kMDItemLastUsedDate"

@@ -10,6 +10,8 @@ enum Retro {
     static let selection = LinearGradient(
         colors: [Color(red: 0.36, green: 0.58, blue: 0.84), Color(red: 0.10, green: 0.34, blue: 0.68)],
         startPoint: .top, endPoint: .bottom)
+    /// Selected files.
+    static let row = Color(red: 0.22, green: 0.459, blue: 0.843)
     static func silver(active: Bool) -> LinearGradient {
         LinearGradient(colors: active ? [Color(white: 0.95), Color(white: 0.79)] : [Color(white: 0.97), Color(white: 0.9)],
                        startPoint: .top, endPoint: .bottom)
@@ -51,6 +53,7 @@ struct RetroToolbar: View {
                            .accessibilityLabel("Forward")
                     }
                 }
+                item("View") { ViewSwitch(library: library) }
                 item("Open") {
                     Button { library.isPickingFolder = true } label: { Image(systemName: "folder.fill").frame(width: 24) }
                         .accessibilityLabel("Open Folder")
@@ -185,28 +188,31 @@ struct RetroToolbar: View {
             }
         }
         .padding(.horizontal, 7)
-        .frame(width: library.isMedia ? 170 : 200, height: 21)
+        // Folder windows give the playing track some of the room.
+        .frame(width: library.isMedia ? 170 : library.player.current == nil ? 200 : 130, height: 21)
         .background(Capsule().fill(.white.shadow(.inner(color: .black.opacity(0.45), radius: 1.5, y: 1))))
         .overlay(Capsule().strokeBorder(Color(white: 0.42), lineWidth: 1))
     }
 }
 
 struct MetalButton: ButtonStyle {
-    enum Edge { case leading, trailing, both }
+    enum Edge { case leading, middle, trailing, both }
     var edge = Edge.both
+    /// The chosen button of a group.
+    var isOn = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let left: CGFloat = edge == .trailing ? 0 : 4, right: CGFloat = edge == .leading ? 0 : 4
+        let left: CGFloat = edge == .leading || edge == .both ? 4 : 0, right: CGFloat = edge == .trailing || edge == .both ? 4 : 0
         let shape = UnevenRoundedRectangle(
             topLeadingRadius: left, bottomLeadingRadius: left, bottomTrailingRadius: right, topTrailingRadius: right)
         configuration.label
             .font(.system(size: 13))
-            .foregroundStyle(Color(white: isEnabled ? 0.2 : 0.6))
+            .foregroundStyle(Color(white: isOn ? 1 : isEnabled ? 0.2 : 0.6))
             .padding(.horizontal, 8)
             .frame(height: 22)
             .background(shape.fill(LinearGradient(
-                colors: configuration.isPressed ? [Color(white: 0.55), Color(white: 0.7)] : [Color(white: 0.99), Color(white: 0.76)],
+                colors: isOn ? [Color(white: 0.36), Color(white: 0.5)] : configuration.isPressed ? [Color(white: 0.55), Color(white: 0.7)] : [Color(white: 0.99), Color(white: 0.76)],
                 startPoint: .top, endPoint: .bottom)))
             .overlay(shape.strokeBorder(Color(white: 0.4), lineWidth: 1))
             .shadow(color: .white.opacity(0.45), radius: 0, y: 1)

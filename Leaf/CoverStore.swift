@@ -79,7 +79,23 @@ final class CoverStore {
     /// before a move to another display still show correct colours.
     var colorSpace = CGColorSpace(name: CGColorSpace.displayP3)!
 
-    init() { cache.totalCostLimit = 192 << 20 }
+    private let thumbnails = NSCache<NSString, CGImage>()
+
+    init() {
+        cache.totalCostLimit = 192 << 20
+        thumbnails.totalCostLimit = 64 << 20
+    }
+
+    func cachedThumbnail(_ item: FileItem) -> CGImage? { thumbnails.object(forKey: item.cacheKey as NSString) }
+
+    /// A small picture for the icon and column views.
+    func thumbnail(for item: FileItem) async -> CGImage? {
+        if let hit = cachedThumbnail(item) { return hit }
+        try? await Task.sleep(for: .milliseconds(40))
+        guard !Task.isCancelled, let image = await CoverLoader.image(for: item, maxPixels: 384) else { return nil }
+        thumbnails.setObject(image, forKey: item.cacheKey as NSString, cost: image.bytesPerRow * image.height)
+        return image
+    }
 
     func cached(_ item: FileItem) -> Cover? { cache.object(forKey: item.cacheKey as NSString) }
 
@@ -96,20 +112,20 @@ final class CoverStore {
 }
 
 private enum CoverLoader {
-    static let maxPixels = 1024
-
     @concurrent static func load(_ item: FileItem, colorSpace: CGColorSpace) async -> Cover? {
-        if item.isAudio, let art = await Artwork.data(for: item.url), let image = decode(art) {
-            return Cover(image, colorSpace: colorSpace)
-        }
+        await image(for: item, maxPixels: 1024).flatMap { Cover($0, colorSpace: colorSpace) }
+    }
+
+    @concurrent static func image(for item: FileItem, maxPixels: Int) async -> CGImage? {
+        if item.isAudio, let art = await Artwork.data(for: item.url), let image = decode(art, maxPixels) { return image }
         for kind in [QLThumbnailGenerator.Request.RepresentationTypes.thumbnail, .icon] {
             if Task.isCancelled { return nil }
-            if let image = await quickLook(item.url, kind) { return Cover(image, colorSpace: colorSpace) }
+            if let image = await quickLook(item.url, kind, maxPixels) { return image }
         }
         return nil
     }
 
-    private static func quickLook(_ url: URL, _ kind: QLThumbnailGenerator.Request.RepresentationTypes) async -> CGImage? {
+    private static func quickLook(_ url: URL, _ kind: QLThumbnailGenerator.Request.RepresentationTypes, _ maxPixels: Int) async -> CGImage? {
         let side = CGFloat(maxPixels) / 2
         // Only `cancel` is called from another thread, which the generator supports.
         nonisolated(unsafe) let request = QLThumbnailGenerator.Request(
@@ -121,7 +137,7 @@ private enum CoverLoader {
         }
     }
 
-    private static func decode(_ data: Data) -> CGImage? {
+    private static func decode(_ data: Data, _ maxPixels: Int) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(source, 0, [
             kCGImageSourceCreateThumbnailFromImageAlways: true,

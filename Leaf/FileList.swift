@@ -303,7 +303,7 @@ private final class AquaHeaderCell: NSTableHeaderCell {
 }
 
 @MainActor
-private enum TypeIcons {
+enum TypeIcons {
     private static var icons: [UTType: NSImage] = [:]
     static func icon(for type: UTType) -> NSImage {
         if let icon = icons[type] { return icon }

@@ -15,6 +15,17 @@ struct LeafApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1100, height: 740)
         .commands {
+            CommandGroup(before: .toolbar) {
+                Picker("View", selection: $library.viewMode) {
+                    ForEach(Array(ViewMode.allCases.enumerated()), id: \.element) { index, mode in
+                        Text("as \(mode.rawValue)").tag(mode)
+                            .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option])
+                    }
+                }
+                .pickerStyle(.inline).labelsHidden()
+                .disabled(library.isMedia)
+                Divider()
+            }
             CommandMenu("Go") {
                 Button("Back") { library.goBack() }.keyboardShortcut("[").disabled(library.backStack.isEmpty)
                 Button("Forward") { library.goForward() }.keyboardShortcut("]").disabled(library.forwardStack.isEmpty)

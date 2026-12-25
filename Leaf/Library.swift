@@ -28,6 +28,14 @@ final class Library {
     private(set) var isTruncated = false
     private(set) var isLoading = false
     var errorMessage: String?
+    /// How folders and saved searches are shown.
+    var viewMode = ViewMode(rawValue: UserDefaults.standard.string(forKey: viewModeKey) ?? "") ?? .coverFlow {
+        didSet { UserDefaults.standard.set(viewMode.rawValue, forKey: Self.viewModeKey) }
+    }
+    /// Music and Movies always show covers.
+    var shownMode: ViewMode { isMedia ? .coverFlow : viewMode }
+    /// Icons per row, for the up and down keys.
+    @ObservationIgnored var gridColumns = 1
     var isPickingFolder = false
 
     var query = "" { didSet { if query != oldValue { arrange() } } }
@@ -40,7 +48,10 @@ final class Library {
     @ObservationIgnored private var arrangeTask: Task<Void, Never>?
     @ObservationIgnored private var followTask: Task<Void, Never>?
     @ObservationIgnored private var watcher: DispatchSourceFileSystemObject?
+    /// The file to select once its folder has loaded.
+    @ObservationIgnored private var pendingSelection: String?
     private static let bookmarkKey = "folderBookmark"
+    private static let viewModeKey = "viewMode"
 
     /// The list's table, updated directly when the selection settles.
     @ObservationIgnored var selectListRow: ((Int) -> Void)?
@@ -81,19 +92,26 @@ final class Library {
 
     // MARK: Navigation
 
-    func open(_ url: URL) {
+    func open(_ url: URL, selecting item: URL? = nil) {
         guard (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else {
             errorMessage = "“\(url.lastPathComponent)” isn’t a folder that can be opened."
             return
         }
-        go(to: .folder(url.standardizedFileURL))
+        go(to: .folder(url.standardizedFileURL), selecting: item)
     }
 
-    func go(to destination: Location) {
+    /// Steps out to the enclosing column. False if this is the first one.
+    func leaveColumn() -> Bool {
+        guard let folder, ColumnBrowser.ancestry(of: folder.path).count > 1 else { return false }
+        open(folder.deletingLastPathComponent(), selecting: folder)
+        return true
+    }
+
+    func go(to destination: Location, selecting item: URL? = nil) {
         guard destination != location else { return }
         if let location { backStack.append(location) }
         forwardStack = []
-        show(destination)
+        show(destination, selecting: item)
     }
 
     func goBack() {
@@ -108,7 +126,8 @@ final class Library {
         show(next)
     }
 
-    private func show(_ destination: Location) {
+    private func show(_ destination: Location, selecting item: URL? = nil) {
+        pendingSelection = item?.path
         let wasMedia = isMedia
         location = destination
         if isMedia != wasMedia { (sort, otherSort) = (otherSort, sort) }
@@ -183,11 +202,12 @@ final class Library {
                 return matches.sorted(using: sort)
             }.value
             guard !Task.isCancelled else { return }
-            let selected = focusedItem?.id
+            let selected = pendingSelection ?? focusedItem?.url.path
+            pendingSelection = nil
             items = result
             totalCount = source.count
             isLoading = false
-            engine.reset(count: result.count, index: result.firstIndex { $0.id == selected } ?? 0)
+            engine.reset(count: result.count, index: result.firstIndex { $0.url.path == selected } ?? 0)
             quickLook.refresh()
         }
     }

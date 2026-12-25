@@ -8,7 +8,7 @@ enum Key {
 }
 
 /// Invisible AppKit view behind the carousel. Provides what SwiftUI doesn't: a display link tied to
-/// the current screen, raw scroll phases, and window-wide key handling.
+/// the current screen and raw scroll phases.
 struct StageInput: NSViewRepresentable {
     let library: Library
     let metrics: StageMetrics
@@ -45,11 +45,10 @@ final class StageNSView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         tearDown()
-        guard let window else { return }
+        guard window != nil else { return }
 
         adoptScreenColorSpace()
         library.quickLook.stage = self
-        library.quickLook.install(in: window)
 
         let link = displayLink(target: self, selector: #selector(frame(_:)))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
@@ -62,14 +61,11 @@ final class StageNSView: NSView {
             link.isPaused = false
         }
 
-        // Monitors rather than responder overrides: keys must work whether or not the list has
-        // focus, and scrolling must work over the SwiftUI covers drawn on top of this view.
+        // A monitor rather than a responder override: scrolling must work over the SwiftUI covers
+        // drawn on top of this view.
         monitors = [
             NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
                 self?.handleScroll(event) == true ? nil : event
-            },
-            NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                self?.handleKey(event) == true ? nil : event
             },
         ].compactMap { $0 }
     }
@@ -172,31 +168,4 @@ final class StageNSView: NSView {
     }
 
     private func items(_ points: CGFloat) -> Double { -points / metrics.pointsPerItem }
-
-    // MARK: Keys
-
-    private func handleKey(_ event: NSEvent) -> Bool {
-        guard let window, event.window === window, window.attachedSheet == nil,
-              event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) else { return false }
-        // Leave typing in the search field alone.
-        if window.firstResponder is NSText { return false }
-        guard !library.items.isEmpty else { return false }
-
-        switch event.keyCode {
-        case Key.left, Key.right, Key.home, Key.end:
-            switch event.keyCode {
-            case Key.left: engine.move(by: -1)
-            case Key.right: engine.move(by: 1)
-            case Key.home: engine.select(0)
-            default: engine.select(library.items.count - 1)
-            }
-            library.playbackFollowsSelection()
-        case Key.space:
-            // As in iTunes, Space plays and pauses in the media library.
-            if !event.isARepeat { if library.isMedia { library.player.togglePlay() } else { library.quickLook.toggle() } }
-        case Key.enter, Key.keypadEnter: if !event.isARepeat { library.openFocused() }
-        default: return false
-        }
-        return true
-    }
 }
